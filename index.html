@@ -82,8 +82,8 @@ document.getElementById('intakeLink').href = IRONCLAD_INTAKE_URL;
 
 // ---------- Paths, teams & group types ----------
 const PATHS = [
-  { key: 'ic', label: 'Individual Contributor', sub: 'Shows the group for individual contributors' },
-  { key: 'team', label: 'Working with a Team', sub: 'Choose your team, then the group type' }
+  { key: 'ic', label: 'I do not belong to a Team', sub: 'I need to upload documents and send them directly to counterparties without sharing this document to a wider team' },
+  { key: 'team', label: 'Working with a Team', sub: "Choose a Market you're in or supporting, then the group type" }
 ];
 
 const TEAMS = [
@@ -103,9 +103,9 @@ const TEAMS = [
 ];
 
 const MODES = [
-  { key: 'approver', label: 'Approver', sub: 'Approver groups only' },
-  { key: 'signatory', label: 'Signatory', sub: 'Signatory groups only' },
-  { key: 'both', label: 'Both', sub: 'Approver and signatory groups' }
+  { key: 'approver', label: 'I need to Create Documents', sub: 'Approver groups' },
+  { key: 'signatory', label: 'I need to Sign Documents', sub: 'Signatory groups' },
+  { key: 'both', label: 'I need Both', sub: 'Approver and signatory groups' }
 ];
 
 // ---------- Group data (generated from the HR User Groups sheet) ----------
@@ -350,8 +350,8 @@ function renderTeams() {
   card.innerHTML = `
     <div class="animate-pop-in">
       ${backBtn()}
-      <h2 class="text-lg md:text-xl font-bold text-[#062115] leading-snug">Which team are you in?</h2>
-      <p class="text-sm text-slate-500 mt-2 mb-6">Pick your team to see its approver and signatory groups.</p>
+      <h2 class="text-lg md:text-xl font-bold text-[#062115] leading-snug">Which market are you in or supporting?</h2>
+      <p class="text-sm text-slate-500 mt-2 mb-6">Pick the market you're in or supporting to see its approver and signatory groups.</p>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         ${TEAMS.map(t => `
           <button data-action="team" data-value="${esc(t.code)}"
@@ -421,7 +421,7 @@ function renderResults() {
       <div class="animate-pop-in">
         ${backBtn()}
         <div class="flex flex-wrap items-center gap-2 mb-4">
-          <span class="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#062115] text-[#91c13e]">Individual Contributor</span>
+          <span class="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#062115] text-[#91c13e]">I do not belong to a Team</span>
         </div>
         <h2 class="text-lg md:text-xl font-bold text-[#062115] leading-snug">Group to request</h2>
         <p class="text-sm text-slate-500 mt-2 mb-5">Copy this group name and paste it into the Ironclad access request form.</p>
