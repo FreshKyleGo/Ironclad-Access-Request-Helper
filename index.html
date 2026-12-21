@@ -334,8 +334,17 @@ const OTHERS_DEPT = '55039';
 // Document Type field (customfield_12278). Non-UK/IE requests send N/A automatically.
 const NON_UK_DOC_TYPE = '53708'; // N/A (select for non-UK markets)
 const DOC_TYPE_TEAMS = ['UK', 'IE']; // team codes that must choose a Document Type
-// UK Document Type options, filled from Jira as { id, label } objects
-const UK_DOC_TYPES = [];
+// Document Type options per team, from the Jira Documents field (customfield_12278)
+// N/A is kept as a fallback for when no classification applies.
+const UK_IE_DOC_TYPES = [
+  { id: '53703', label: 'ER BAU' },
+  { id: '53704', label: 'ER / HR Confidential (CS5+ only)' },
+  { id: '53705', label: 'Governance P&C' },
+  { id: '53706', label: 'IE BAU' },
+  { id: '53707', label: 'IE Confidential (CS5+ only)' },
+  { id: '53708', label: 'N/A (select for non-UK markets)' }
+];
+const DOC_TYPES_BY_TEAM = { UK: UK_IE_DOC_TYPES, IE: UK_IE_DOC_TYPES };
 // Location field (customfield_12988). Only ANZ chooses; other teams send N/A automatically.
 const NA_LOCATION = '53702'; // N/A (if not applicable)
 const LOCATION_TEAMS = ['ANZ'];
@@ -542,7 +551,7 @@ function docTypeHTML() {
       <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Document Type (required for UK and IE)
         <select id="docType" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-[#062115] focus:outline-none focus:ring-2 focus:ring-[#91c13e]">
           <option value="">Select a document type</option>
-          ${UK_DOC_TYPES.map(d => `<option value="${esc(d.id)}" ${d.id === state.documentType ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}
+          ${(DOC_TYPES_BY_TEAM[state.team] || []).map(d => `<option value="${esc(d.id)}" ${d.id === state.documentType ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}
         </select>
       </label>
     </div>`;
