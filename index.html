@@ -87,19 +87,19 @@ const PATHS = [
 ];
 
 const TEAMS = [
-  { code: 'ANZ', label: 'ANZ' },
-  { code: 'BNLX', label: 'BNLX' },
-  { code: 'DE', label: 'DE' },
-  { code: 'FRANCE', label: 'FRANCE' },
-  { code: 'IE', label: 'IE' },
-  { code: 'HC', label: 'HELLOCONNECT' },
-  { code: 'NA', label: 'NA' },
-  { code: 'UK', label: 'UK' },
-  { code: 'CA', label: 'CA' },
-  { code: 'NO', label: 'NORWAY' },
-  { code: 'NORDICS', label: 'NORDICS' },
-  { code: 'WORKFORCE', label: 'WORKFORCE' },
-  { code: 'PL', label: 'POLAND' }
+  { code: 'ANZ', label: 'ANZ', market: '53683' },
+  { code: 'BNLX', label: 'BNLX', market: '53676' },
+  { code: 'DE', label: 'DE', market: '53681' },
+  { code: 'FRANCE', label: 'FRANCE', market: '53677' },
+  { code: 'IE', label: 'IE', market: '53680' },
+  { code: 'HC', label: 'HELLOCONNECT', market: '53679' },
+  { code: 'NA', label: 'NA', market: '53682' },
+  { code: 'UK', label: 'UK', market: '53680' },
+  { code: 'CA', label: 'CA', market: '53682' },
+  { code: 'NO', label: 'NORWAY', market: '53684' },
+  { code: 'NORDICS', label: 'NORDICS', market: '53684' },
+  { code: 'WORKFORCE', label: 'WORKFORCE', market: null },
+  { code: 'PL', label: 'POLAND', market: '53678' }
 ];
 
 const MODES = [
@@ -107,6 +107,9 @@ const MODES = [
   { key: 'signatory', label: 'I need to Sign Documents', sub: 'Signatory groups' },
   { key: 'both', label: 'I need Both', sub: 'Approver and signatory groups' }
 ];
+
+// Permissions Profile option IDs on the Ironclad intake form (customfield_13700)
+const PERMISSION_IDS = { approver: '55050', signatory: '55051', both: '55052' };
 
 // ---------- Group data (generated from the HR User Groups sheet) ----------
 const GROUPS = {
@@ -284,8 +287,8 @@ const GROUPS = {
 const INDIVIDUAL_GROUPS = ["HR Confidential Document upload"];
 
 // ---------- State ----------
-// step: 0 = path, 1 = team, 2 = group type, 3 = results
-let state = { step: 0, path: null, team: null, mode: null };
+// step: 0 = your details, 1 = path, 2 = team, 3 = group type, 4 = results
+let state = { step: 0, path: null, team: null, mode: null, profileError: false, documentType: '', location: '' };
 const card = document.getElementById('card');
 
 function esc(s) {
@@ -312,18 +315,81 @@ function backBtn() {
 function render() {
   document.getElementById('restartBtn').classList.toggle('hidden', state.step === 0);
 
-  if (state.step === 3) {
-    document.getElementById('stepLabel').textContent = state.path === 'ic' ? 'Result' : 'Step 4 of 4';
+  if (state.step === 4) {
+    document.getElementById('stepLabel').textContent = state.path === 'ic' ? 'Result' : 'Step 5 of 5';
     document.getElementById('progressBar').style.width = '100%';
   } else {
-    document.getElementById('stepLabel').textContent = 'Step ' + (state.step + 1) + ' of 4';
-    document.getElementById('progressBar').style.width = ((state.step + 1) / 4 * 100) + '%';
+    document.getElementById('stepLabel').textContent = 'Step ' + (state.step + 1) + ' of 5';
+    document.getElementById('progressBar').style.width = ((state.step + 1) / 5 * 100) + '%';
   }
 
-  if (state.step === 0) renderPaths();
-  else if (state.step === 1) renderTeams();
-  else if (state.step === 2) renderModes();
+  if (state.step === 0) renderProfile();
+  else if (state.step === 1) renderPaths();
+  else if (state.step === 2) renderTeams();
+  else if (state.step === 3) renderModes();
   else renderResults();
+}
+
+const OTHERS_DEPT = '55039';
+// Document Type field (customfield_12278). Non-UK/IE requests send N/A automatically.
+const NON_UK_DOC_TYPE = '53708'; // N/A (select for non-UK markets)
+const DOC_TYPE_TEAMS = ['UK', 'IE']; // team codes that must choose a Document Type
+// UK Document Type options, filled from Jira as { id, label } objects
+const UK_DOC_TYPES = [];
+// Location field (customfield_12988). Only ANZ chooses; other teams send N/A automatically.
+const NA_LOCATION = '53702'; // N/A (if not applicable)
+const LOCATION_TEAMS = ['ANZ'];
+const LOCATIONS = [
+  { id: '53696', label: 'Work from Home' },
+  { id: '53697', label: 'Fresh Farm' },
+  { id: '53698', label: 'Windmill' },
+  { id: '53699', label: 'The Stables' },
+  { id: '53700', label: 'The Paddock' },
+  { id: '53701', label: 'The Ranch' }
+];
+const DEPARTMENTS = [
+  { id: '53709', label: 'Payroll' },
+  { id: '53710', label: 'People Services' },
+  { id: '53711', label: 'Employee Engagement' },
+  { id: '53712', label: 'Talent' },
+  { id: '53713', label: 'HR Help' },
+  { id: '53714', label: 'HR Field' },
+  { id: '53715', label: 'Mobility' },
+  { id: '53716', label: 'People Ops/Services' },
+  { id: '53717', label: 'Employee Relations' },
+  { id: '53718', label: 'Workforce Staffing' },
+  { id: '53719', label: 'People' },
+  { id: '55039', label: 'Others (please specify below)' }
+];
+
+function renderProfile() {
+  const inputCls = 'mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-[#062115] focus:outline-none focus:ring-2 focus:ring-[#91c13e]';
+  const labelCls = 'block text-[11px] font-bold uppercase tracking-wider text-slate-500';
+  card.innerHTML = `
+    <div class="animate-pop-in">
+      <h2 class="text-lg md:text-xl font-bold text-[#062115] leading-snug">Tell us about you</h2>
+      <p class="text-sm text-slate-500 mt-2 mb-6">These details fill in the Ironclad access form for you.</p>
+      <div class="grid grid-cols-1 gap-4">
+        <label class="${labelCls}">Full name
+          <input id="personName" type="text" value="${esc(person.name)}" placeholder="Your full name" class="${inputCls}">
+        </label>
+        <label class="${labelCls}">Email
+          <input id="personEmail" type="email" value="${esc(person.email)}" placeholder="name@helloconnect.org" class="${inputCls}">
+        </label>
+        <label class="${labelCls}">Department
+          <select id="personDept" class="${inputCls}">
+            <option value="">Select your department</option>
+            ${DEPARTMENTS.map(d => `<option value="${d.id}" ${d.id === person.department ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}
+          </select>
+        </label>
+        ${person.department === OTHERS_DEPT ? `
+        <label class="${labelCls}">Others (please specify)
+          <input id="personOther" type="text" value="${esc(person.other)}" placeholder="Your department, team or other details" class="${inputCls}">
+        </label>` : ''}
+      </div>
+      ${state.profileError ? '<p class="text-xs text-amber-700 mt-3">Please enter your full name, a valid email and your department to continue. If you chose Others, add the details too.</p>' : ''}
+      <button data-action="profile-next" class="mt-6 w-full bg-[#062115] text-white hover:bg-emerald-900 px-5 py-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all">Continue</button>
+    </div>`;
 }
 
 function renderPaths() {
@@ -426,6 +492,7 @@ function renderResults() {
         <h2 class="text-lg md:text-xl font-bold text-[#062115] leading-snug">Group to request</h2>
         <p class="text-sm text-slate-500 mt-2 mb-5">Copy this group name and paste it into the Ironclad access request form.</p>
         ${sectionHTML('individual', INDIVIDUAL_GROUPS, 'individual contributors')}
+        ${intakeLinkHTML(INDIVIDUAL_GROUPS.join('\n'))}
       </div>`;
     return;
   }
@@ -448,22 +515,115 @@ function renderResults() {
       <div class="grid grid-cols-1 gap-4 ${cols}">
         ${kinds.map(k => sectionHTML(k, data[k], label)).join('')}
       </div>
+      ${intakeLinkHTML(teamDescription(kinds, data), { customfield_12303: TEAMS.find(t => t.code === state.team).market, customfield_13700: PERMISSION_IDS[state.mode] })}
+    </div>`;
+}
+
+
+function teamDescription(kinds, data) {
+  return kinds
+    .filter(k => data[k].length)
+    .map(k => (k === 'approver' ? 'Approver groups:' : 'Signatory groups:') + '\n' + data[k].join('\n'))
+    .join('\n\n');
+}
+
+// Details entered on the first screen. They fill the Ironclad intake form.
+let person = { name: '', email: '', department: '', other: '' };
+
+function buildIntakeHref(text, fields) {
+  const params = ['description=' + encodeURIComponent(text)];
+  Object.entries(fields).forEach(([k, v]) => { if (v) params.push(k + '=' + encodeURIComponent(v)); });
+  return IRONCLAD_INTAKE_URL + '?' + params.join('&');
+}
+
+function docTypeHTML() {
+  return `
+    <div class="mb-4">
+      <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Document Type (required for UK and IE)
+        <select id="docType" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-[#062115] focus:outline-none focus:ring-2 focus:ring-[#91c13e]">
+          <option value="">Select a document type</option>
+          ${UK_DOC_TYPES.map(d => `<option value="${esc(d.id)}" ${d.id === state.documentType ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}
+        </select>
+      </label>
+    </div>`;
+}
+
+function locationHTML() {
+  return `
+    <div class="mb-4">
+      <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Location (required for ANZ)
+        <select id="locationSel" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-[#062115] focus:outline-none focus:ring-2 focus:ring-[#91c13e]">
+          <option value="">Select a location</option>
+          ${LOCATIONS.map(l => `<option value="${esc(l.id)}" ${l.id === state.location ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}
+        </select>
+      </label>
+    </div>`;
+}
+
+function intakeLinkHTML(text, fields = {}) {
+  const onTeam = state.path === 'team';
+  const needsDoc = onTeam && DOC_TYPE_TEAMS.includes(state.team);
+  const needsLoc = onTeam && LOCATION_TEAMS.includes(state.team);
+  const docType = needsDoc ? state.documentType : NON_UK_DOC_TYPE;
+  const location = needsLoc ? state.location : NA_LOCATION;
+  const blocks = (needsDoc ? docTypeHTML() : '') + (needsLoc ? locationHTML() : '');
+  if (!docType || !location) {
+    return `
+    <div class="mt-6 pt-5 border-t border-slate-200">
+      ${blocks}
+      <p class="text-[11px] text-amber-700 mt-2 text-center">Choose the options above to open the intake form.</p>
+    </div>`;
+  }
+  const href = buildIntakeHref(text, {
+    ...fields,
+    summary: person.name.trim(),            // Full Name on the form
+    customfield_12447: person.email.trim(),  // Email address on the form
+    customfield_13296: person.department,    // Department on the form
+    customfield_12613: person.department === OTHERS_DEPT ? person.other.trim() : '', // Others (please specify)
+    customfield_12278: docType,              // Document Type on the form
+    customfield_12988: location              // Location on the form
+  });
+  return `
+    <div class="mt-6 pt-5 border-t border-slate-200">
+      ${blocks}
+      <a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
+        class="block w-full text-center bg-[#062115] text-white hover:bg-emerald-900 px-5 py-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all">Open intake form with these groups</a>
+      <p class="text-[11px] text-slate-400 mt-2 text-center">Opens the Ironclad access form with the groups, your details and your choices filled in.</p>
     </div>`;
 }
 
 function goBack() {
-  if (state.step === 3) {
-    if (state.path === 'ic') { state.step = 0; state.path = null; }
-    else { state.step = 2; state.mode = null; }
+  if (state.step === 4) {
+    if (state.path === 'ic') { state.step = 1; state.path = null; }
+    else { state.step = 3; state.mode = null; }
+  } else if (state.step === 3) {
+    state.step = 2; state.team = null;
   } else if (state.step === 2) {
-    state.step = 1; state.team = null;
-  } else if (state.step === 1) {
-    state.step = 0; state.path = null; state.team = null;
+    state.step = 1; state.path = null; state.team = null;
   }
 }
 
+card.addEventListener('change', e => {
+  if (e.target.id === 'docType') state.documentType = e.target.value;
+  else if (e.target.id === 'locationSel') state.location = e.target.value;
+  else return;
+  render();
+});
+
+const onProfileField = e => {
+  if (e.target.id === 'personName') person.name = e.target.value;
+  else if (e.target.id === 'personEmail') person.email = e.target.value;
+  else if (e.target.id === 'personOther') person.other = e.target.value;
+  else if (e.target.id === 'personDept') {
+    person.department = e.target.value;
+    if (e.type === 'change') renderProfile(); // show or hide the Others box
+  }
+};
+card.addEventListener('input', onProfileField);
+card.addEventListener('change', onProfileField);
+
 function restart() {
-  state = { step: 0, path: null, team: null, mode: null };
+  state = { step: 0, path: null, team: null, mode: null, profileError: false, documentType: '', location: '' };
   render();
 }
 
@@ -504,10 +664,16 @@ card.addEventListener('click', e => {
   if (action === 'back') goBack();
   else if (action === 'path') {
     state.path = btn.dataset.value;
-    state.step = state.path === 'ic' ? 3 : 1;
+    state.step = state.path === 'ic' ? 4 : 2;
   }
-  else if (action === 'team') { state.team = btn.dataset.value; state.step = 2; }
-  else if (action === 'mode') { state.mode = btn.dataset.value; state.step = 3; }
+  else if (action === 'team') { state.team = btn.dataset.value; state.documentType = ''; state.location = ''; state.step = 3; }
+  else if (action === 'mode') { state.mode = btn.dataset.value; state.step = 4; }
+  else if (action === 'profile-next') {
+    const ok = person.name.trim() && /.+@.+\..+/.test(person.email.trim()) && person.department
+      && (person.department !== OTHERS_DEPT || person.other.trim());
+    state.profileError = !ok;
+    if (ok) state.step = 1;
+  }
   else return;
 
   render();
