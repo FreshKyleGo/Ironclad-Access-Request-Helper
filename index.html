@@ -523,7 +523,7 @@ function renderResults() {
           <span class="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#062115] text-[#91c13e]">I do not belong to a Team</span>
         </div>
         <h2 class="text-lg md:text-xl font-bold text-[#062115] leading-snug">Group to request</h2>
-        <p class="text-sm text-slate-500 mt-2 mb-5">Copy this group name and paste it into the Ironclad access request form.</p>
+        <p class="text-sm text-slate-500 mt-2 mb-5">Copy this group name, or use <strong>Generate pre-filled intake form</strong> at the bottom to open the Ironclad form with it already filled in.</p>
         ${sectionHTML('individual', INDIVIDUAL_GROUPS, 'individual contributors')}
         ${intakeLinkHTML(INDIVIDUAL_GROUPS.filter(isTicked).join('\n'))}
       </div>`;
@@ -544,7 +544,7 @@ function renderResults() {
         <span class="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#91c13e] text-[#062115]">${esc(modeLabel)}</span>
       </div>
       <h2 class="text-lg md:text-xl font-bold text-[#062115] leading-snug">Groups to request</h2>
-      <p class="text-sm text-slate-500 mt-2 mb-5">Copy the group names you need and paste them into the Ironclad access request form.</p>
+      <p class="text-sm text-slate-500 mt-2 mb-5">Select all the groups you need. Copy them, or use <strong>Generate pre-filled intake form</strong> at the bottom to open the Ironclad form with your selected groups already filled in.</p>
       <div class="grid grid-cols-1 gap-4 ${cols}">
         ${kinds.map(k => sectionHTML(k, data[k], label)).join('')}
       </div>
@@ -627,9 +627,12 @@ function intakeLinkHTML(text, fields = {}) {
   return `
     <div class="mt-6 pt-5 border-t border-slate-200">
       ${blocks}
-      <a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
-        class="block w-full text-center bg-[#062115] text-white hover:bg-emerald-900 px-5 py-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all">Open intake form with these groups</a>
-      <p class="text-[11px] text-slate-400 mt-2 text-center">Opens the Ironclad access form with the groups, your details and your choices filled in.</p>
+      <div class="mt-6 rounded-xl border-2 border-[#91c13e] bg-[#f2f9e7] p-4">
+        <p class="text-sm font-bold text-[#062115] mb-1">Ready? Generate your pre-filled intake form</p>
+        <p class="text-xs text-slate-600 mb-3">Opens the Ironclad access form with your details, Market, Team, and the ticked groups already filled in.</p>
+        <a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
+          class="block w-full text-center bg-[#062115] text-[#91c13e] hover:bg-emerald-900 px-5 py-4 rounded-lg text-sm font-black uppercase tracking-wider shadow-lg transition-all">Generate pre-filled intake form</a>
+      </div>
     </div>`;
 }
 
